@@ -1,6 +1,8 @@
 # DragLess
 
-**Type `SC` and your agent opens the screenshot you just took.** A skill for Claude Code and Codex on macOS.
+**Type `SC` and your agent opens the screenshot you just took.** A skill for Claude Code and Codex on macOS and Windows.
+
+> Windows support is new. The script is tested on Windows in CI, but the skill hasn't been tried in a live chat there yet. If something goes wrong, please [open an issue](https://github.com/uladzislaududarau/DragLess/issues).
 
 [Читать на русском](README.ru.md)
 
@@ -10,7 +12,7 @@ SC the button is cut off on mobile
 
 That's the whole message. The agent opens your latest screenshot and gets to work on the button.
 
-When you build an interface with an agent, every round goes the same way: take a screenshot, wait for the file, find it on the Desktop, drag it into the chat. This skill replaces everything after the first step with two letters.
+When you build an interface with an agent, every round goes the same way: take a screenshot, wait for the file, find it in its folder, drag it into the chat. This skill replaces everything after the first step with two letters.
 
 ## How much time it saves
 
@@ -47,7 +49,7 @@ With Node.js 22.20 or later:
 npx skills add uladzislaududarau/DragLess --skill sc -g -a claude-code -a codex
 ```
 
-Without Node.js:
+Without Node.js (on Windows, run this in Git Bash):
 
 ```sh
 git clone https://github.com/uladzislaududarau/DragLess.git
@@ -56,27 +58,33 @@ cp -R DragLess/skills/sc ~/.claude/skills/   # Claude Code
 cp -R DragLess/skills/sc ~/.agents/skills/   # Codex
 ```
 
-You also need `python3`. If your Mac doesn't have it, run `xcode-select --install`.
+A Mac also needs `python3`. If yours doesn't have it, run `xcode-select --install`. Windows needs nothing else.
 
 Start a new chat, take a screenshot and type `SC`. Claude Code may ask once whether it can use the skill.
 
 ## How it works
 
-When you send the message, a short Python script with no dependencies runs on your Mac.
+When you send the message, a short script with no dependencies runs on your computer. On a Mac it's Python:
 
 1. It checks whether the screenshot thumbnail is still in the corner of the screen. macOS writes the file about six seconds after the shot, and an agent that doesn't wait would open the previous one.
 2. It takes the screenshot folder from your macOS settings.
 3. It picks the files that macOS itself has marked as screenshots. Renamed files are found, the system language doesn't matter, and ordinary pictures and screen recordings are left out.
 4. It gives the agent a list, newest first, and the agent opens as many as you asked for. HEIC and TIFF are converted to JPEG on the way.
 
-## If your screenshots aren't on the Desktop
+On Windows it's PowerShell:
 
-The skill finds the folder by itself, but Claude Code will ask for permission to read it. To allow it for good, add the folder to `~/.claude/settings.json`:
+1. It asks Windows where the Screenshots folder is, so a folder moved by you or by OneDrive is found too.
+2. It looks into the clipboard. In Windows 10 `Win+Shift+S` puts the shot there and nowhere else, so the script saves it to a file. Pictures copied from a browser or a document are skipped.
+3. It gives the agent the same kind of list, newest first.
+
+## If you keep screenshots in another folder
+
+The skill reads the Desktop on a Mac and `Pictures\Screenshots` on Windows without asking. If you chose another folder in the system settings, the skill still finds it, but Claude Code will ask for permission to read it. To allow it for good, add the folder to `~/.claude/settings.json`:
 
 ```json
 {
   "permissions": {
-    "allow": ["Read(~/Pictures/Screenshots/**)"]
+    "allow": ["Read(~/Documents/Shots/**)"]
   }
 }
 ```
@@ -92,16 +100,20 @@ omit_skill_descriptions = false
 
 ## What it can't do
 
-- It works on macOS only.
-- It doesn't see screenshots copied to the clipboard (the shortcuts with Control), because there is no file to open.
-- Screenshots from other apps are found only if the app saves them to the same folder with the same macOS mark.
-- Over SSH it looks at the remote machine, not at the Mac in front of you.
+- There is no Linux version, and WSL isn't supported yet.
+- On a Mac it doesn't see screenshots copied to the clipboard (the shortcuts with Control), because there is no file to open.
+- On Windows the clipboard holds one picture, so `SC3` right after three `Win+Shift+S` in Windows 10 finds only the last of them.
+- Screenshots from other apps are found only if the app saves them to the same folder, and on a Mac also with the same macOS mark.
+- If you changed the folder inside the Snipping Tool itself, the skill doesn't know about it.
+- Over SSH it looks at the remote machine, not at the one in front of you.
 
 ## Privacy
 
 The script never goes online. The screenshots your agent opens do go to the model, exactly as if you had attached them by hand, so before typing `SC5` remember what was in the last five.
 
-In Claude Code the skill lets itself do three things without asking: run its own script, read `~/.cache/dragless` and read your Desktop. The cache folder holds links to the screenshots from the last list (ten, or more if you asked for more), plus JPEG copies of the ones in HEIC or TIFF.
+In Claude Code the skill lets itself do a few things without asking: run its own script and read `~/.cache/dragless`, your Desktop, `Pictures/Screenshots` and the same folder in OneDrive.
+
+On a Mac the cache folder holds links to the screenshots from the last list (ten, or more if you asked for more), plus JPEG copies of the ones in HEIC or TIFF. On Windows it holds up to ten latest shots taken from the clipboard.
 
 ## Uninstall
 

@@ -1,0 +1,29 @@
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  macos:
+    timeout-minutes: 10
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m unittest discover tests
+  windows:
+    timeout-minutes: 10
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Script
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_windows.ps1
+      - name: Install the way the README says
+        shell: bash
+        env:
+          DISABLE_TELEMETRY: "1"
+        run: |
+          npx -y skills add . --skill sc -g -a claude-code -a codex -y
+          sh "$USERPROFILE/.claude/skills/sc/scripts/shots.sh"; echo ""
+          sh "$USERPROFILE/.agents/skills/sc/scripts/shots.sh"; echo ""

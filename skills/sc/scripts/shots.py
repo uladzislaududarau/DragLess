@@ -128,7 +128,7 @@ def ago(seconds):
 
 def main(count=DEFAULT):
     if sys.platform != "darwin":
-        print("This skill works on macOS only.")
+        print("This skill works on macOS and Windows only.")
         return
     saved = wait_for_saving()
     where = folder()
