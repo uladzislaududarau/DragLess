@@ -41,14 +41,15 @@ class ShotsTest(unittest.TestCase):
             os.utime(p, (taken, taken))
         return p
 
-    def run_script(self):
+    def run_script(self, *count):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            shots.main()
+            shots.main(*count)
         return out.getvalue().splitlines()
 
-    def opened(self):
-        return [Path(line.split(". ", 1)[1].split(" (")[0]).read_text() for line in self.run_script()]
+    def opened(self, *count):
+        return [Path(line.split(". ", 1)[1].split(" (")[0]).read_text()
+                for line in self.run_script(*count) if line[0].isdigit()]
 
     def test_newest_first_and_only_screenshots(self):
         self.shot("old.png", 1_700_000_000)
@@ -57,10 +58,20 @@ class ShotsTest(unittest.TestCase):
         self.shot("recording.mov")
         self.assertEqual(self.opened(), ["Снимок экрана\u00a0— 1.png", "old.png"])
 
-    def test_ten_at_most(self):
-        for i in range(12):
+    def test_ten_by_default_and_any_number_on_request(self):
+        for i in range(30):
             self.shot(f"{i}.png", 1_700_000_000 + i)
-        self.assertEqual(self.opened(), [f"{i}.png" for i in range(11, 1, -1)])
+        newest = [f"{i}.png" for i in range(29, -1, -1)]
+        self.assertEqual(self.opened(), newest[:10])
+        self.assertIn("Shown: 10 of 30.", self.run_script()[-1])
+        self.assertEqual(self.opened(25), newest[:25])
+        self.assertEqual(self.opened(500), newest)
+
+    def test_number_from_the_command_line(self):
+        for bad in ("", "abc", "-5", "3; ls"):
+            r = subprocess.run([sys.executable, str(SCRIPT), bad], capture_output=True, text=True,
+                               env={**os.environ, "HOME": str(self.desk)})
+            self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_renamed_screenshot_still_opens(self):
         p = self.shot("before.png")

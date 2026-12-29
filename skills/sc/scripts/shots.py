@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prints up to 10 latest macOS screenshots, newest first.
+"""Prints the latest macOS screenshots, newest first: 10, or as many as you ask (shots.py 25).
 
 A screenshot is recognised by the mark macOS itself puts on the file, so the
 system language and the file name do not matter, and ordinary pictures and
@@ -15,7 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-LIMIT = 10
+DEFAULT = 10
 MAX_WAIT = 15  # s: the file lands on disk after ~6 s, the thumbnail process lives ~6 s longer
 # The Codex sandbox may forbid writing to the home folder; the second option is for that case.
 LINK_DIRS = [Path.home() / ".cache" / "dragless",
@@ -70,7 +70,7 @@ def screenshots(where):
                 found.append((p.stat().st_birthtime, p))
         except FileNotFoundError:  # moved or deleted while we were looking
             continue
-    return sorted(found, reverse=True)[:LIMIT]
+    return sorted(found, reverse=True)
 
 
 def writable_dir():
@@ -126,18 +126,21 @@ def ago(seconds):
     return f"{m // (60 * 24)} d ago"
 
 
-def main():
+def main(count=DEFAULT):
     if sys.platform != "darwin":
         print("This skill works on macOS only.")
         return
     saved = wait_for_saving()
     where = folder()
     try:
-        shots = screenshots(where)
+        every = screenshots(where)
+    except FileNotFoundError:  # the folder does not exist
+        every = []
     except PermissionError:
         print(f"No access to {where}. Tell the user: System Settings → Privacy & Security → "
               "Files and Folders, then allow access for the app this chat runs in.")
         return
+    shots = every[:count]
     if not shots:
         print(f"No screenshots in {where}. Tell the user: press Cmd+Shift+5 → Options and check "
               "that screenshots are saved to a folder, not to the clipboard.")
@@ -151,9 +154,12 @@ def main():
         print(f"{i}. {path} ({clock}, {ago(time.time() - taken)})")
     if links:
         clean(links, keep)
+    if len(every) > len(shots):
+        print(f"Shown: {len(shots)} of {len(every)}. For more, run this script with a number.")
     if not saved:
         print("Warning: the thumbnail is still on the screen, the newest screenshot may not be saved yet.")
 
 
 if __name__ == "__main__":
-    main()
+    asked = sys.argv[1] if len(sys.argv) > 1 else ""
+    main(max(1, int(asked)) if asked.isdecimal() else DEFAULT)

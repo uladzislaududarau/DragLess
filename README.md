@@ -30,12 +30,14 @@ To get your own number, multiply your screenshots a day by 0.7. That's the hours
 |---|---|
 | `SC` | the latest screenshot |
 | `SC3` or `sc 3` | the last three |
-| `SC10` | the last ten, which is the maximum |
+| `SC25` | the last 25. Any number works |
 | `/sc 3` in Claude Code, `$sc 3` in Codex | the last three, with the skill called by name |
 
 Put `SC` anywhere in the message, in any letter case. If you forgot to switch from the Russian keyboard layout, `ыс3` works too.
 
 Screenshots are counted in the order you took them, so you can write `SC2 the first is before, the second is after`. With no text next to `SC`, the agent works out what you want from the conversation.
+
+There is no upper limit, but every picture takes up room in the model's context, so ask for as many as the task needs.
 
 ## Install
 
@@ -65,7 +67,7 @@ When you send the message, a short Python script with no dependencies runs on yo
 1. It checks whether the screenshot thumbnail is still in the corner of the screen. macOS writes the file about six seconds after the shot, and an agent that doesn't wait would open the previous one.
 2. It takes the screenshot folder from your macOS settings.
 3. It picks the files that macOS itself has marked as screenshots. Renamed files are found, the system language doesn't matter, and ordinary pictures and screen recordings are left out.
-4. It gives the agent a list of up to ten, newest first, and the agent opens as many as you asked for. HEIC and TIFF are converted to JPEG on the way.
+4. It gives the agent a list, newest first, and the agent opens as many as you asked for. HEIC and TIFF are converted to JPEG on the way.
 
 ## If your screenshots aren't on the Desktop
 
@@ -99,7 +101,7 @@ omit_skill_descriptions = false
 
 The script never goes online. The screenshots your agent opens do go to the model, exactly as if you had attached them by hand, so before typing `SC5` remember what was in the last five.
 
-In Claude Code the skill lets itself do three things without asking: run its own script, read `~/.cache/dragless` and read your Desktop. The cache folder holds links to your ten latest screenshots, plus JPEG copies of the ones in HEIC or TIFF.
+In Claude Code the skill lets itself do three things without asking: run its own script, read `~/.cache/dragless` and read your Desktop. The cache folder holds links to the screenshots from the last list (ten, or more if you asked for more), plus JPEG copies of the ones in HEIC or TIFF.
 
 ## Uninstall
 
